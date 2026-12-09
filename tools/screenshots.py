@@ -95,6 +95,47 @@ def edited_map(image):
     return diff
 
 
+def demo_a2l(path):
+    """A made-up A2L over the published catalogue, for the import picture: each map and curve
+    at its data address, named from the published project's tags (the first tag as its
+    group) or ``Map_<address>`` when it has none. No calibration name that is not already
+    in this repository."""
+    import re
+
+    with open(os.path.join(ROOT, "A17DTR.dproj"), encoding="utf-8") as handle:
+        tags = json.load(handle)["tags"]
+
+    def ident(text):
+        return re.sub(r"[^A-Za-z0-9]+", "_", text).strip("_") or "X"
+
+    lines = ["ASAP2_VERSION 1 51", '/begin PROJECT DEMO "made up for the README" /begin MODULE ECU ""',
+             "/begin RECORD_LAYOUT RL_u16 FNC_VALUES 1 UWORD COLUMN_DIR DIRECT /end RECORD_LAYOUT",
+             "/begin RECORD_LAYOUT RL_f FNC_VALUES 1 FLOAT32_IEEE COLUMN_DIR DIRECT /end RECORD_LAYOUT"]
+    groups, used = {}, set()
+    for csv_name, kind, data_col, layout in (("3d_maps_review.csv", "MAP", "Map_Z_Addr", "RL_u16"),
+                                             ("2d_maps_review.csv", "CURVE", "Curve_Data_Addr", "RL_f")):
+        for row in _rows(csv_name):
+            data = row[data_col].upper().removeprefix("0X").zfill(8)
+            own = tags.get(row["Wrapper_Addr"].upper().zfill(8), {}).get("tags", [])
+            name = ident(own[-1]) if own else f"{kind.title()}_{data[-6:]}"
+            while name in used:
+                name += "_" + data[-4:]
+            used.add(name)
+            groups.setdefault(ident(own[0]) if len(own) > 1 else "Demo", []).append(name)
+            axes = " ".join(
+                f"/begin AXIS_DESCR STD_AXIS NO_INPUT_QUANTITY CM 1 0 1 /end AXIS_DESCR"
+                for _ in range(2 if kind == "MAP" else 1)
+            )
+            lines.append(f'/begin CHARACTERISTIC {name} "demo" {kind} 0x{data} {layout} 0 CM 0 1 {axes} '
+                         "/end CHARACTERISTIC")
+    for group, names in groups.items():
+        lines.append(f'/begin GROUP {group} "" /begin REF_CHARACTERISTIC {" ".join(names)} '
+                     "/end REF_CHARACTERISTIC /end GROUP")
+    lines.append("/end MODULE /end PROJECT")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 # ----------------------------------------------------------------------------
 # Driving the viewer
 # ----------------------------------------------------------------------------
@@ -197,6 +238,20 @@ def main():
             window.hex_table_model.index(row - 8, 0), window.hex_table.ScrollHint.PositionAtTop
         )
         shot("hex-dump")
+
+        # 6. An A2L imported (made up over the published catalogue, see demo_a2l): the
+        #    project's own tags cleared first, so every name in the list comes from it
+        window.set_app_mode(AppMode.MAP_VIEWER)
+        window.view_mode = ViewMode.PLOT
+        window._sync_mode_widgets()
+        window.data_manager.tags, window.data_manager.hexdump_tags = {}, {}
+        a2l_path = os.path.join(tmp, "demo.a2l")
+        demo_a2l(a2l_path)
+        window.data_manager.import_a2l(a2l_path)
+        window.load_data()
+        window.update_tag_filter_menu()
+        select(BOOST)
+        shot("a2l-import")
 
         window.close()
 

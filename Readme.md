@@ -203,6 +203,12 @@ Application Mode: Map Viewer*.
 (scalars, DTC tables) becomes a tagged block of its size in tags mode, and the A2L's
 groups become `grp:<group>` tags to filter by. RAM variables are counted, not shown.
 
+![The catalogue after importing an A2L: each map listed under its A2L name and group](docs/img/a2l-import.png)
+
+*An A2L imported over the synthetic image. The A2L is made up by `tools/screenshots.py`
+from the published catalogue and project tags (one `grp:` per first tag, `Map_<address>`
+where there is no tag), so it names nothing that is not already in this repository.*
+
 ### 8. Following the code (optional)
 
 * **`DecompileAt.py <out> ADDR…`** writes the decompiled C of the functions containing
