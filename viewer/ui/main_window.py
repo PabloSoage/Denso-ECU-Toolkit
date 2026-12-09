@@ -1082,6 +1082,24 @@ class DensoViewerApp(QMainWindow):
         else:
             QMessageBox.critical(self, "Error", f"Could not save project:\n{error}")
 
+    def import_a2l(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Import A2L", "", "ASAP2 (*.a2l *.A2L);;All files (*)")
+        if not path:
+            return
+        try:
+            maps, blocks, measurements, project = self.data_manager.import_a2l(path)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Error", f"Could not read the A2L:\n{exc}")
+            return
+        self.load_data()
+        self.update_tag_filter_menu()
+        QMessageBox.information(
+            self,
+            "A2L imported",
+            f"{project or 'A2L'}: {maps} maps and curves named, {blocks} values added as "
+            f"tagged blocks.\n{measurements} RAM variables are not shown in this viewer.",
+        )
+
     def load_project(self):
         path, _ = QFileDialog.getOpenFileName(self, "Load Project", "", "Denso Project (*.dproj *.json)")
         if not path:

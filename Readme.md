@@ -198,6 +198,11 @@ that already have a per-map override keep it unless you pass `--overwrite`.
 In the viewer: ⚙ **Global Settings** → load the CSVs and the binary → *Main
 Application Mode: Map Viewer*.
 
+**Import A2L** (under the catalogue) names the calibration from an ASAP2 file: each
+`MAP`/`CURVE` tags the catalogue row whose data sits at its address, each single value
+(scalars, DTC tables) becomes a tagged block of its size in tags mode, and the A2L's
+groups become `grp:<group>` tags to filter by. RAM variables are counted, not shown.
+
 ### 8. Following the code (optional)
 
 * **`DecompileAt.py <out> ADDR…`** writes the decompiled C of the functions containing

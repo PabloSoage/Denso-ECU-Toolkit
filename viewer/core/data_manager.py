@@ -410,6 +410,41 @@ class DataManager:
         ]
         return df
 
+    def import_a2l(self, file_path):
+        """Tag the calibration with what an ASAP2 file names.
+
+        A map or curve is tagged at the address of its cells, which is how the catalogue
+        already knows it (``Data_Addr``), so its row shows the A2L name. A single value
+        (scalars, DTC tables) has no row in the catalogue: it becomes a tagged block of
+        its size, listed in tags mode. The A2L's groups are added as ``grp:<group>`` tags
+        to filter by. Names already there stay; RAM variables are only counted.
+
+        Returns ``(maps_tagged, blocks_added, measurements_skipped, project)``.
+        """
+        from . import a2l as a2l_mod
+
+        parsed = a2l_mod.read(file_path)
+        maps_tagged = blocks = 0
+        for c in parsed.characteristics:
+            key = _clean_addr(f"{c.address:08X}")
+            labels = [c.name] + [f"grp:{g}" for g in c.groups]
+            if c.kind in ("MAP", "CURVE", "CUBOID", "CUBE_4", "CUBE_5"):
+                entry = self.tags.setdefault(key, {"tags": [], "length": 1})
+                maps_tagged += 1
+            else:
+                entry = self.hexdump_tags.get(key)
+                if entry is None:
+                    entry = self.hexdump_tags[key] = {"tags": [], "length": c.length}
+                    width = c.value_size or 1
+                    self.custom_map_settings.setdefault(key, {}).update(
+                        {"Size_X": max(1, c.length // width), "Size_Y": 1, "z_format": c.fmt}
+                    )
+                    blocks += 1
+            for label in labels:
+                if label not in entry["tags"]:
+                    entry["tags"].append(label)
+        return maps_tagged, blocks, parsed.measurements, parsed.project
+
     def _tags_frame(self):
         rows = []
         for addr_hex, data in self.hexdump_tags.items():

@@ -97,8 +97,15 @@ class LeftPanelWidget(QWidget):
         load.clicked.connect(mw.load_project)
         save = QPushButton("Save Proj")
         save.clicked.connect(mw.save_project)
+        a2l = QPushButton("Import A2L")
+        a2l.setToolTip(
+            "Name the maps and values an ASAP2 file (.a2l) describes:\n"
+            "maps by the address of their cells, single values as tagged blocks"
+        )
+        a2l.clicked.connect(mw.import_a2l)
         row.addWidget(load)
         row.addWidget(save)
+        row.addWidget(a2l)
         return row
 
     def _binary_buttons(self):
