@@ -123,7 +123,7 @@ def demo_a2l(path):
             used.add(name)
             groups.setdefault(ident(own[0]) if len(own) > 1 else "Demo", []).append(name)
             axes = " ".join(
-                f"/begin AXIS_DESCR STD_AXIS NO_INPUT_QUANTITY CM 1 0 1 /end AXIS_DESCR"
+                "/begin AXIS_DESCR STD_AXIS NO_INPUT_QUANTITY CM 1 0 1 /end AXIS_DESCR"
                 for _ in range(2 if kind == "MAP" else 1)
             )
             lines.append(f'/begin CHARACTERISTIC {name} "demo" {kind} 0x{data} {layout} 0 CM 0 1 {axes} '
