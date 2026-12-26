@@ -317,6 +317,11 @@ understanding combustion, checksums and the hardware limits can destroy an
 engine or produce illegal emissions. The authors accept no responsibility for
 any damage.
 
+## Support
+
+This is made in spare time and given away. If it is useful to you, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/pablosoage). Nothing is locked behind it.
+
 ## License
 
 Copyright (C) 2026 Pablo Soage Rodas
