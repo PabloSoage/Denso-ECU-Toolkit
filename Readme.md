@@ -270,6 +270,11 @@ maps in the list. Export writes the patched image.
 > Export shows you exactly which byte ranges changed and makes you confirm.
 > Run the file through a checksum tool that knows your ECU before flashing, and
 > have a bootloader recovery path.
+>
+> Subaru SH7055/SH7058 images (512 KiB / 1 MiB) are a separate case:
+> `python tools/fix_sh705x_checksum.py verify rom.bin` checks their table, and
+> `fix rom.bin -o out.bin` rewrites it in a new file. Add `--diesel` or
+> `--no-diesel` if it asks.
 
 ---
 
@@ -285,6 +290,7 @@ viewer/
     descriptor.py           map descriptors: dimensions, element type, factor, offset
     data_manager.py         binary, catalogue, tags, projects
     integrity.py            what changed, and the checksum warning
+    denso_sh705x_checksum.py  checksum table of Subaru SH7055/SH7058 images
   ui/
     main_window.py          state owner and orchestration
     components/             reusable Qt widgets (canvas, hex model, sparkline)

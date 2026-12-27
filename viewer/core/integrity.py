@@ -1,7 +1,8 @@
 """Binary integrity: what changed, and what the toolkit does *not* do about it.
 
 The viewer can patch a calibration and write it back out. It cannot recompute
-the ECU's checksums: no checksum block has been located in the reference image (see
+the A17DT* checksums (512 KiB / 1 MiB Subaru images are a separate case, at the end):
+no checksum block has been located in the reference image (see
 ``docs/findings.md``). Other A17DT* releases carry a calibration checksum header that
 ``cal_checksum_status`` can *verify*; nothing here recomputes it. Flashing a
 modified image whose checksum no longer matches is how ECUs stop booting.
@@ -153,12 +154,15 @@ def is_sh705x_rom(data):
 
 
 def sh705x_checksum_status(data):
-    """Verify SH705x table if this looks like that family; else None."""
+    """Verify the SH705x table, or None if the image does not have one."""
     if not is_sh705x_rom(data):
         return None
     from viewer.core.denso_sh705x_checksum import format_report, verify
 
-    ok, descs, table_off = verify(data)
+    try:
+        ok, descs, table_off = verify(data)
+    except ValueError:
+        return None
     return {
         "ok": ok,
         "table_offset": table_off,
@@ -167,17 +171,18 @@ def sh705x_checksum_status(data):
     }
 
 
-def fix_sh705x_checksums(data):
+def fix_sh705x_checksums(data, diesel=None):
     """Rewrite SH705x balance words so the table is 100% VALID.
 
-    Returns ``(fixed_bytes, status_dict)``. Raises if the image is not SH705x.
+    Returns ``(fixed_bytes, status_dict)``. Raises ``ValueError`` if the image has no such
+    table, or if ``diesel`` is needed to choose the rule and was not given.
     """
     if not is_sh705x_rom(data):
         raise ValueError("not an SH705x 512KiB/1MiB ROM")
     from viewer.core.denso_sh705x_checksum import fix, format_report, verify
 
-    fixed, descs = fix(data)
-    ok, _, table_off = verify(fixed)
+    fixed, descs = fix(data, diesel)
+    ok, _, table_off = verify(fixed, diesel)
     status = {
         "ok": ok,
         "table_offset": table_off,
@@ -185,4 +190,3 @@ def fix_sh705x_checksums(data):
         "report": format_report(descs, table_off, ok),
     }
     return fixed, status
-
